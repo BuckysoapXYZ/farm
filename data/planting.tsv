@@ -1,0 +1,4 @@
+planting_id	plot_id	crop_id	player_id	sown_day	tray_cells	tray_medium	mulched	harvested	last_update
+1	1	1	1	70	12	peat-free mix	false	false	2026-04-20 12:00:00
+2	6	2	2	92	24	compost blend	true	false	2026-04-20 12:00:00
+3	10	3	3	104	18	seed-starting soil	false	false	2026-04-20 12:00:00
