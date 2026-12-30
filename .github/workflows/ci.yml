@@ -1,0 +1,17 @@
+name: build
+on:
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  workflow_dispatch:
+jobs:
+  build:
+    permissions: {contents: write, packages: write, pull-requests: write, id-token: write, attestations: write}
+    uses: BuckysoapXYZ/grace/.github/workflows/build.yml@v1
+    with:
+      domain: farm
+    secrets:
+      BUCKYSOAP_TOKEN: ${{ secrets.BUCKYSOAP_TOKEN }}

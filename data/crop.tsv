@@ -1,0 +1,5 @@
+crop_id	name	base_temperature	gdd_to_maturity	water_need	color	glyph	last_update
+1	Tomato	10	520	68	#d95d39	●	2026-04-20 12:00:00
+2	Carrot	5	360	48	#e39a35	◆	2026-04-20 12:00:00
+3	Lettuce	4	210	60	#4c956c	✿	2026-04-20 12:00:00
+4	Sunflower	8	430	54	#e0ad29	✦	2026-04-20 12:00:00
