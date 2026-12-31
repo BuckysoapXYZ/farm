@@ -1,0 +1,58 @@
+{{- if and $.Workflow $.Workflow.Root }}
+<div id="content" class="farm-landing">
+  <section class="farm-landing-hero">
+    <p class="farm-kicker">A shared garden game</p>
+    <h1>Farm</h1>
+    <p>Sow seed trays, water through dry spells, and harvest each batch at its peak before the season ends. Everyone plays in the same garden on the same day.</p>
+    <div class="farm-landing-actions">
+      <a class="farm-button" href="/farm/1" onclick="window.navigateTo('/farm/1'); return false;">Play the shared garden <span aria-hidden="true">→</span></a>
+      <a class="farm-button farm-button-light" href="/farm" onclick="window.navigateTo('/farm'); return false;">Join as a gardener</a>
+    </div>
+  </section>
+  <ol id="how-to-play" class="farm-landing-steps">
+    <li><strong>Sow</strong><span>Pick a bed, a crop and a tray. Warm days add growing degree days.</span></li>
+    <li><strong>Tend</strong><span>Water and mulch to keep stress low; stressed plants yield less.</span></li>
+    <li><strong>Harvest</strong><span>Pick when ripe. Batches left too long go overripe, then spoil.</span></li>
+    <li><strong>Score</strong><span>Harvested yield counts for your gardener until the season ends.</span></li>
+  </ol>
+</div>
+{{- else }}
+<div id="content" class="container mt-4">
+  <h1 class="h3">Local data hub</h1>
+  <p class="text-secondary">Site records and metadata remain on this machine and are managed by the site owner.</p>
+</div>
+{{- end }}
+
+<style>
+  .farm-landing { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; color: #263322; }
+  .farm-landing-hero { padding: 2.2rem; border-radius: 1.4rem; background: linear-gradient(135deg, #e7f1d8, #f7ecd0); }
+  .farm-landing-hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); margin: .2rem 0 .6rem; }
+  .farm-landing-hero p { max-width: 640px; font-size: 1.1rem; }
+  .farm-landing-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+  .farm-landing-actions a { text-decoration: none; }
+  .farm-landing-steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .8rem; margin: 1.4rem 0 0; padding: 0; }
+  .farm-landing-steps li { counter-increment: step; padding: 1rem; border: 1px solid #e2dccb; border-radius: 1rem; background: #fffdf7; }
+  .farm-landing-steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; margin-right: .5rem; border-radius: 50%; background: #4c956c; color: #fff; font-weight: 700; }
+  .farm-landing-steps strong { font-size: 1.1rem; }
+  .farm-landing-steps span { display: block; margin-top: .4rem; color: #5d6b4f; }
+</style>
+<style>
+  .farm-landing { max-width: 1120px; padding: clamp(.4rem, 2vw, 1.4rem) 0 2.5rem; color: #263b2b; }
+  .farm-landing-hero { position: relative; overflow: hidden; padding: clamp(1.4rem, 5vw, 3.5rem); border: 1px solid #dce8d2; border-radius: 1.5rem; background: radial-gradient(circle at 88% 18%, rgba(196, 218, 154, .48), transparent 30%), linear-gradient(130deg, #e7f1d8, #f7ecd0); box-shadow: 0 14px 34px rgba(48, 73, 42, .08); }
+  .farm-landing-hero h1 { color: #204c32; font-family: Georgia, "Iowan Old Style", serif; font-weight: 850; letter-spacing: -.05em; }
+  .farm-landing-hero > p:not(.farm-kicker) { max-width: 60ch; color: #586e54; line-height: 1.7; }
+  .farm-landing-actions .farm-button { min-height: 48px; }
+  .farm-landing-steps { scroll-margin-top: 1rem; }
+  .farm-landing-steps li { min-height: 150px; border-color: #e1e8db; box-shadow: 0 6px 18px rgba(48, 73, 42, .045); }
+  .farm-landing-steps li strong { color: #315d3d; }
+  .farm-landing-steps span { color: #657461; line-height: 1.55; }
+  @media(max-width:767px) {
+    .farm-landing { padding: 0 0 1rem; }
+    .farm-landing-hero { border-radius: 1.15rem; }
+    .farm-landing-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .farm-landing-actions .farm-button { width: 100%; }
+    .farm-landing-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin-top: .75rem; }
+    .farm-landing-steps li { min-height: 0; padding: .85rem; }
+  }
+  @media(max-width:380px) { .farm-landing-steps { grid-template-columns: minmax(0, 1fr); } }
+</style>

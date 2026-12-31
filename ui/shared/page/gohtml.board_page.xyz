@@ -1,40 +1,612 @@
 {{/* @page: BoardPage */}}
 <div id="content" class="farm-board">
-  <header class="farm-board-head"><div><p class="farm-kicker">{{ "{{" }} .CurrentDate.Format "Jan 2, 2006" {{ "}}" }} · shared garden</p><h1>Garden day {{ "{{" }} .CurrentWorld.Day {{ "}}" }}</h1><p>{{ "{{" }} printf "%.1f" .GardenDaylight {{ "}}" }} hours of daylight · {{ "{{" }} printf "%.1f" .CurrentTemperature {{ "}}" }}°C · {{ "{{" }} printf "%.1f" .CurrentRain {{ "}}" }} mm rain</p></div>
-    <div class="farm-clock">{{ "{{" }} if .CurrentWorld.Running {{ "}}" }}{{ range .Transitions }}{{ if eq .Name "Pause" }}<button class="farm-button farm-pause" onclick="{{ .Navigate }}; return false;">Pause</button>{{ end }}{{ end }}{{ range .Transitions }}{{ if eq .Name "NextDay" }}<button class="farm-button farm-button-light" onclick="{{ .Navigate }}; return false;">+1 day</button>{{ end }}{{ end }}{{ "{{" }} else {{ "}}" }}{{ range .Transitions }}{{ if eq .Name "Start" }}<button class="farm-button" onclick="{{ .Navigate }}; return false;">Start clock</button>{{ end }}{{ end }}{{ "{{" }} end {{ "}}" }}</div>
+  <header class="farm-board-head"><div><p class="farm-kicker">{{ "{{" }} .CurrentDate.Format "Jan 2, 2006" {{ "}}" }} · season {{ "{{" }} .CurrentWorld.Season {{ "}}" }} · shared garden</p><h1>Garden day {{ "{{" }} .CurrentWorld.Day {{ "}}" }}</h1><p>{{ "{{" }} printf "%.1f" .GardenDaylight {{ "}}" }} hours of daylight · {{ "{{" }} printf "%.1f" .CurrentTemperature {{ "}}" }}°C · {{ "{{" }} printf "%.1f" .CurrentRain {{ "}}" }} mm rain</p><p class="farm-season">{{ "{{" }} if .SeasonOver {{ "}}" }}<strong>Season {{ "{{" }} .CurrentWorld.Season {{ "}}" }} is over.</strong> Unharvested batches are lost when the next season starts.{{ "{{" }} else {{ "}}" }}<strong>{{ "{{" }} .SeasonDaysLeft {{ "}}" }} days</strong> left to harvest in season {{ "{{" }} .CurrentWorld.Season {{ "}}" }}. Pick ripe batches before they spoil.{{ "{{" }} end {{ "}}" }}</p></div>
+    <div class="farm-clock">
+      <div class="farm-clock-info"><strong>Garden clock</strong><span>One shared day every 3 seconds</span></div>
+      <div class="farm-clock-actions">
+        {{ "{{" }} if .SeasonOver {{ "}}" }}{{ range .Transitions }}{{ if eq .Name "NewSeason" }}<button class="farm-button" onclick="{{ .Navigate }}; return false;">Start next season</button>{{ end }}{{ end }}{{ "{{" }} else if .CurrentWorld.Running {{ "}}" }}{{ range .Transitions }}{{ if eq .Name "Pause" }}<button class="farm-button farm-pause" onclick="{{ .Navigate }}; return false;">Pause</button>{{ end }}{{ end }}{{ range .Transitions }}{{ if eq .Name "NextDay" }}<button class="farm-button farm-button-light" onclick="{{ .Navigate }}; return false;">+1 day</button>{{ end }}{{ end }}{{ "{{" }} else {{ "}}" }}{{ range .Transitions }}{{ if eq .Name "Start" }}<button class="farm-button" onclick="{{ .Navigate }}; return false;">Start clock</button>{{ end }}{{ end }}{{ "{{" }} end {{ "}}" }}
+      </div>
+    </div>
   </header>
   <section class="farm-weather" aria-label="Recent weather">{{ "{{" }} range .GardenWeather {{ "}}" }}<div><span>Day {{ "{{" }} .Day {{ "}}" }}</span><strong>{{ "{{" }} printf "%.0f" .Temperature {{ "}}" }}°</strong><small>☂ {{ "{{" }} printf "%.1f" .Rain {{ "}}" }} mm</small></div>{{ "{{" }} end {{ "}}" }}</section>
-  <section class="farm-panel farm-map-panel"><div class="farm-panel-head"><div><p class="farm-kicker">The growing beds</p><h2>One garden, many hands</h2></div><span class="farm-pill">{{ "{{" }} len .GardenPlants {{ "}}" }} plant batches</span></div>
-    <div class="farm-map-scroll"><svg class="farm-map" viewBox="0 0 4 3" role="img" aria-label="Garden plots and growing plants">
+  <section class="farm-panel farm-timeline" data-farm-timeline data-season="{{ "{{" }} .CurrentWorld.Season {{ "}}" }}" data-today="{{ "{{" }} .CurrentWorld.Day {{ "}}" }}" data-date="{{ "{{" }} .CurrentDate.Format "2006-01-02" {{ "}}" }}" data-start="{{ "{{" }} .SeasonStart {{ "}}" }}" data-end="{{ "{{" }} .CurrentWorld.SeasonEnd {{ "}}" }}">
+    <div class="farm-panel-head"><div><p class="farm-kicker">Season replay</p><h2>Slide through the season</h2></div><span class="farm-pill" data-timeline-phase aria-live="polite">Preview only · shared clock unchanged</span></div>
+    <label class="farm-timeline-range-label" for="farm-season-day"><span>Garden day</span><output data-timeline-day aria-live="polite">{{ "{{" }} .CurrentWorld.Day {{ "}}" }}</output></label>
+    <input id="farm-season-day" class="farm-timeline-range" data-timeline-range type="range" min="{{ "{{" }} .SeasonStart {{ "}}" }}" max="{{ "{{" }} .CurrentWorld.SeasonEnd {{ "}}" }}" step="1" value="{{ "{{" }} .CurrentWorld.Day {{ "}}" }}" aria-label="Preview a day in the current season">
+    <div class="farm-timeline-actions"><button class="farm-button farm-button-light" type="button" data-timeline-today>Today</button><button class="farm-button" type="button" data-timeline-play aria-pressed="false"><i class="bi bi-play-fill" aria-hidden="true"></i>Play preview</button></div>
+    <div class="farm-timeline-window"><strong>Weather window</strong><span>Rolling mean smooths daily noise; totals cover the days ending at the slider.</span><div role="group" aria-label="Weather averaging window"><button type="button" data-window-days="1" aria-pressed="false">1d</button><button type="button" data-window-days="3" aria-pressed="false">3d</button><button type="button" data-window-days="7" aria-pressed="false">7d</button><button type="button" data-window-days="14" aria-pressed="false">14d</button><button type="button" data-window-days="30" aria-pressed="false">30d</button></div></div>
+    <div class="farm-timeline-chart-wrap"><svg class="farm-timeline-chart" viewBox="0 0 1000 260" role="img" aria-label="Daily rain bars, rolling mean temperature and seasonal normal across the season"><g data-timeline-rain></g><path class="farm-chart-normal" data-timeline-normal d=""></path><path class="farm-chart-temperature" data-timeline-temperature d=""></path><line class="farm-chart-cursor" data-timeline-cursor x1="0" x2="0" y1="10" y2="245"></line></svg></div>
+    <div class="farm-chart-legend"><span><i class="farm-chart-legend-temp"></i>rolling mean temperature</span><span><i class="farm-chart-legend-normal"></i>seasonal normal</span><span><i class="farm-chart-legend-rain"></i>daily rain</span></div>
+    <div class="farm-timeline-stats"><div><small>Mean temp</small><strong data-window-mean>—</strong></div><div><small>Rain total</small><strong data-window-rain>—</strong></div><div><small>Growing heat (base 5°C)</small><strong data-window-gdd>—</strong></div><p data-window-summary aria-live="polite">Choose a window to compare weather around a day.</p></div>
+    <div class="farm-season-series" data-season-series hidden>{{ "{{" }} range .SeasonTimeline {{ "}}" }}<span data-day="{{ "{{" }} .Day {{ "}}" }}" data-temperature="{{ "{{" }} printf "%.3f" .Temperature {{ "}}" }}" data-rain="{{ "{{" }} printf "%.3f" .Rain {{ "}}" }}" data-normal="{{ "{{" }} printf "%.3f" .Normal {{ "}}" }}"></span>{{ "{{" }} end {{ "}}" }}</div>
+  </section>
+  <section class="farm-panel farm-map-panel"><div class="farm-panel-head"><div><p class="farm-kicker">The growing beds</p><h2>One garden, many hands</h2><strong class="farm-map-mobile-title">Garden</strong><p class="farm-map-status" data-map-status aria-live="polite"></p></div><span class="farm-pill">{{ "{{" }} len .GardenPlants {{ "}}" }} plant batches</span></div>
+    <div class="farm-map-scroll"><svg class="farm-map" viewBox="0 0 6 4" role="img" aria-label="Garden plots and growing plants">
       <defs><pattern id="farm-soil" width=".12" height=".12" patternUnits="userSpaceOnUse"><path d="M0 .12L.12 0" stroke="#ffffff" stroke-opacity=".16" stroke-width=".015"/></pattern></defs>
-      <rect width="4" height="3" rx=".08" fill="#d8e8c7"/>
-      {{ "{{" }} range $plot := .GardenPlots {{ "}}" }}<g transform="translate({{ "{{" }} $plot.Column {{ "}}" }} {{ "{{" }} $plot.Row {{ "}}" }})"><rect x=".04" y=".04" width=".92" height=".9" rx=".12" fill="#76543a" stroke="#513d2d" stroke-width=".035"/><rect x=".04" y=".04" width=".92" height=".9" rx=".12" fill="url(#farm-soil)"/><text x=".1" y=".2" font-size=".11" fill="#f7edda">P{{ "{{" }} $plot.PlotID {{ "}}" }} · {{ "{{" }} $plot.SoilType {{ "}}" }}</text>
-      {{ "{{" }} range $plant := $.GardenPlants {{ "}}" }}{{ "{{" }} if eq $plant.PlotID $plot.PlotID {{ "}}" }}<g transform="translate(.35 .48)"><path d="M.08 .25V.02" stroke="#e9f4d8" stroke-width=".025"/><ellipse cx=".035" cy=".1" rx=".075" ry=".04" fill="{{ "{{" }} $plant.CropColor {{ "}}" }}" transform="rotate(-28 .035 .1)"/><ellipse cx=".125" cy=".15" rx=".075" ry=".04" fill="{{ "{{" }} $plant.CropColor {{ "}}" }}" transform="rotate(28 .125 .15)"/>{{ "{{" }} if eq $plant.Stage "flower" {{ "}}" }}<circle cx=".08" cy="-.015" r=".075" fill="#f3d56b" stroke="{{ "{{" }} $plant.CropColor {{ "}}" }}" stroke-width=".035"/>{{ "{{" }} else if eq $plant.Stage "ripe" {{ "}}" }}<circle cx=".08" cy=".02" r=".085" fill="{{ "{{" }} $plant.CropColor {{ "}}" }}" stroke="#f7e7bd" stroke-width=".025"/>{{ "{{" }} else if eq $plant.Stage "harvested" {{ "}}" }}<path d="M0 .21l.08-.1.08.1" fill="none" stroke="#d7c6a4" stroke-width=".025"/>{{ "{{" }} end {{ "}}" }}<text x=".08" y=".38" text-anchor="middle" font-size=".1" fill="#fff">{{ "{{" }} $plant.CropGlyph {{ "}}" }}</text></g>{{ "{{" }} end {{ "}}" }}{{ "{{" }} end {{ "}}" }}
-      <text x=".1" y=".82" font-size=".095" fill="#f7edda">{{ "{{" }} $plot.SunHours {{ "}}" }} h sun</text></g>{{ "{{" }} end {{ "}}" }}
+      <rect width="6" height="4" rx=".08" fill="#d8e8c7"/>
+      {{ "{{" }} range $plot := .GardenPlots {{ "}}" }}<g transform="translate({{ "{{" }} $plot.Column {{ "}}" }} {{ "{{" }} $plot.Row {{ "}}" }})"><rect x=".04" y=".04" width=".92" height=".9" rx=".12" fill="#76543a" stroke="#513d2d" stroke-width=".035"/><rect x=".04" y=".04" width=".92" height=".9" rx=".12" fill="url(#farm-soil)"/><text class="farm-map-plot-label" x=".1" y=".2" font-size=".11" fill="#f7edda"><tspan class="farm-map-plot-id">P{{ "{{" }} $plot.PlotID {{ "}}" }}</tspan><tspan class="farm-map-plot-soil"> · {{ "{{" }} $plot.SoilType {{ "}}" }}</tspan></text>
+      {{ "{{" }} range $plant := $.GardenPlants {{ "}}" }}{{ "{{" }} if eq $plant.PlotID $plot.PlotID {{ "}}" }}<g class="farm-map-plant" data-plant-key="{{ "{{" }} $plant.PlantingID {{ "}}" }}" data-plot-id="{{ "{{" }} $plant.PlotID {{ "}}" }}" data-sown-day="{{ "{{" }} $plant.SownDay {{ "}}" }}" data-end-day="{{ "{{" }} $plant.EndDay {{ "}}" }}" data-harvest-day="{{ "{{" }} $plant.HarvestDay {{ "}}" }}" data-leaf-day="{{ "{{" }} $plant.LeafDay {{ "}}" }}" data-flower-day="{{ "{{" }} $plant.FlowerDay {{ "}}" }}" data-ripe-day="{{ "{{" }} $plant.RipeDay {{ "}}" }}" data-overripe-day="{{ "{{" }} $plant.OverripeDay {{ "}}" }}" data-spoil-day="{{ "{{" }} $plant.SpoilDay {{ "}}" }}" data-crew="{{ "{{" }} $plant.Crew {{ "}}" }}" transform="translate(.35 .48)"><path class="farm-map-stem" d="M.08 .25V.02" stroke="#e9f4d8" stroke-width=".025"/><ellipse class="farm-map-leaf" cx=".035" cy=".1" rx=".075" ry=".04" fill="{{ "{{" }} $plant.CropColor {{ "}}" }}" transform="rotate(-28 .035 .1)"/><ellipse class="farm-map-leaf" cx=".125" cy=".15" rx=".075" ry=".04" fill="{{ "{{" }} $plant.CropColor {{ "}}" }}" transform="rotate(28 .125 .15)"/><circle data-stage-shape="flower" cx=".08" cy="-.015" r=".075" fill="#f3d56b" stroke="{{ "{{" }} $plant.CropColor {{ "}}" }}" stroke-width=".035"/><circle data-stage-shape="ripe" cx=".08" cy=".02" r=".085" fill="{{ "{{" }} $plant.CropColor {{ "}}" }}" stroke="#f7e7bd" stroke-width=".025"/><circle data-stage-shape="overripe" cx=".08" cy=".03" r=".09" fill="#8a5a2b" stroke="#f3c26b" stroke-width=".025"/><path data-stage-shape="spoiled" d="M0 0l.16 .16M.16 0l-.16 .16" stroke="#3b3027" stroke-width=".04"/><path data-stage-shape="harvested" d="M0 .21l.08-.1.08.1" fill="none" stroke="#d7c6a4" stroke-width=".025"/><circle data-stage-shape="planned" cx=".08" cy=".2" r=".045" fill="#e3d5a9" stroke="#fff" stroke-width=".015"/><path data-stage-shape="lost" d="M0 0l.16 .16M.16 0l-.16 .16" stroke="#9b7260" stroke-width=".035"/><text x=".08" y=".38" text-anchor="middle" font-size=".1" fill="#fff">{{ "{{" }} $plant.CropGlyph {{ "}}" }}</text></g>{{ "{{" }} end {{ "}}" }}{{ "{{" }} end {{ "}}" }}
+      <text class="farm-map-sun-label" x=".1" y=".82" font-size=".095" fill="#f7edda">{{ "{{" }} $plot.SunHours {{ "}}" }} h sun</text></g>{{ "{{" }} end {{ "}}" }}
     </svg></div>
-    <div class="farm-legend"><span><i class="legend-seedling"></i>seedling</span><span><i class="legend-leaf"></i>leaf</span><span><i class="legend-flower"></i>flowering</span><span><i class="legend-ripe"></i>ready</span></div>
+    <div class="farm-legend"><span><i class="legend-seedling"></i>seedling</span><span><i class="legend-leaf"></i>leaf</span><span><i class="legend-flower"></i>flowering</span><span><i class="legend-ripe"></i>ready</span><span><i class="legend-overripe"></i>overripe</span><span><i class="legend-spoiled"></i>spoiled</span></div>
   </section>
-  <section class="farm-actions-grid">
-    <div class="farm-panel"><p class="farm-kicker">Start a batch</p><h2>Sow from a seed tray</h2><form onsubmit="return false;" class="farm-form">
-      <label>Plot<select data-type="int" data-field="plot_id" required>{{ "{{" }} range .GardenPlots {{ "}}" }}<option value="{{ "{{" }} .PlotID {{ "}}" }}">Plot {{ "{{" }} .PlotID {{ "}}" }} · {{ "{{" }} .SoilType {{ "}}" }}</option>{{ "{{" }} end {{ "}}" }}</select></label>
+  <section class="farm-panel farm-scores"><div class="farm-panel-head"><div><p class="farm-kicker">Season {{ "{{" }} .CurrentWorld.Season {{ "}}" }} harvest</p><h2>Gardener scoreboard</h2></div><span class="farm-pill">{{ "{{" }} printf "%.1f" .SeasonHarvest {{ "}}" }} units picked</span></div>
+    <ol class="farm-score-list">{{ "{{" }} range .SeasonScores {{ "}}" }}<li><span>{{ "{{" }} .Name {{ "}}" }}</span><small>{{ "{{" }} .Batches {{ "}}" }} batches</small><strong>{{ "{{" }} printf "%.1f" .Score {{ "}}" }}</strong></li>{{ "{{" }} end {{ "}}" }}</ol>
+    <p class="farm-note">Yield grows with warmth, drops with water stress, and fades once a batch is left past ripe. Harvest at the right moment to score.</p>
+  </section>
+  <section class="farm-panel farm-work"><p class="farm-kicker">Work a plot</p><h2>Choose an open bed, then sow or water it</h2><p class="farm-hint">Crew beds 13–24 follow the season plan; use the other 12 beds for personal batches.</p><form onsubmit="return false;" class="farm-form">
+    <div class="farm-form-row"><label>Plot<select data-type="int" data-field="plot_id" required>{{ "{{" }} range .GardenPlots {{ "}}" }}<option value="{{ "{{" }} .PlotID {{ "}}" }}">Plot {{ "{{" }} .PlotID {{ "}}" }} · {{ "{{" }} .SoilType {{ "}}" }} · {{ "{{" }} .SunHours {{ "}}" }} h sun{{ "{{" }} if .Plans {{ "}}" }} · crew plan{{ "{{" }} end {{ "}}" }}</option>{{ "{{" }} end {{ "}}" }}</select></label>
+    <label>Gardener<select data-type="int" data-field="player_id" required>{{ "{{" }} range .GardenPlayers {{ "}}" }}<option value="{{ "{{" }} .PlayerID {{ "}}" }}">{{ "{{" }} .Name {{ "}}" }}</option>{{ "{{" }} end {{ "}}" }}</select></label></div>
+    <input type="hidden" data-type="int" data-field="world_id" value="{{ "{{" }} .CurrentWorld.WorldID {{ "}}" }}"><input type="hidden" data-type="int" data-field="season" value="{{ "{{" }} .CurrentWorld.Season {{ "}}" }}"><input type="hidden" data-type="int" data-field="sown_day" value="{{ "{{" }} .CurrentWorld.Day {{ "}}" }}"><input type="hidden" data-type="int" data-field="day" value="{{ "{{" }} .CurrentWorld.Day {{ "}}" }}">
+    <div class="farm-work-grid"><fieldset><legend>Sow from a seed tray</legend>
       <label>Crop<select data-type="int" data-field="crop_id" required>{{ "{{" }} range .GardenCrops {{ "}}" }}<option value="{{ "{{" }} .CropID {{ "}}" }}">{{ "{{" }} .Name {{ "}}" }} · {{ "{{" }} .GDDToMaturity {{ "}}" }} GDD</option>{{ "{{" }} end {{ "}}" }}</select></label>
-      <label>Player<select data-type="int" data-field="player_id" required>{{ "{{" }} range .GardenPlayers {{ "}}" }}<option value="{{ "{{" }} .PlayerID {{ "}}" }}">{{ "{{" }} .Name {{ "}}" }}</option>{{ "{{" }} end {{ "}}" }}</select></label>
       <div class="farm-form-row"><label>Tray cells<input type="number" min="1" max="72" value="24" data-type="int" data-field="tray_cells" required></label><label>Tray medium<input value="peat-free mix" data-field="tray_medium" required></label></div>
-      <input type="hidden" data-type="int" data-field="world_id" value="{{ "{{" }} .CurrentWorld.WorldID {{ "}}" }}"><input type="hidden" data-type="int" data-field="sown_day" value="{{ "{{" }} .CurrentWorld.Day {{ "}}" }}">
       {{ range .Transitions }}{{ if eq .Name "Sow" }}<button class="farm-button" type="button" onclick="if (!this.form.reportValidity()) return false; {{ .Navigate }}; return false;">Sow batch</button>{{ end }}{{ end }}
-    </form></div>
-    <div class="farm-panel"><p class="farm-kicker">Keep the soil alive</p><h2>Water a plot</h2><form onsubmit="return false;" class="farm-form">
-      <label>Plot<select data-type="int" data-field="plot_id" required>{{ "{{" }} range .GardenPlots {{ "}}" }}<option value="{{ "{{" }} .PlotID {{ "}}" }}">Plot {{ "{{" }} .PlotID {{ "}}" }} · {{ "{{" }} .SoilType {{ "}}" }}</option>{{ "{{" }} end {{ "}}" }}</select></label>
-      <label>Player<select data-type="int" data-field="player_id" required>{{ "{{" }} range .GardenPlayers {{ "}}" }}<option value="{{ "{{" }} .PlayerID {{ "}}" }}">{{ "{{" }} .Name {{ "}}" }}</option>{{ "{{" }} end {{ "}}" }}</select></label>
+    </fieldset><fieldset><legend>Keep the soil alive</legend>
       <label>Litres<input type="number" min="0.1" max="100" step="0.1" value="5" data-type="float" data-field="litres" required></label>
-      <input type="hidden" data-type="int" data-field="world_id" value="{{ "{{" }} .CurrentWorld.WorldID {{ "}}" }}"><input type="hidden" data-type="int" data-field="day" value="{{ "{{" }} .CurrentWorld.Day {{ "}}" }}">
+      <p class="farm-hint">Dry, stressed plants lose yield. Rain helps; sandy beds dry fastest.</p>
       {{ range .Transitions }}{{ if eq .Name "Water" }}<button class="farm-button farm-button-light" type="button" onclick="if (!this.form.reportValidity()) return false; {{ .Navigate }}; return false;">Water plot</button>{{ end }}{{ end }}
-    </form></div>
-  </section>
+    </fieldset></div>
+  </form></section>
   <section class="farm-panel farm-plant-list"><div class="farm-panel-head"><div><p class="farm-kicker">Shared work</p><h2>What's growing</h2></div><span class="farm-pill">{{ "{{" }} len .GardenPlayers {{ "}}" }} gardeners</span></div>
-    {{ "{{" }} if .GardenPlants {{ "}}" }}<div class="farm-plants">{{ "{{" }} range $plant := .GardenPlants {{ "}}" }}<form class="farm-plant-form" onsubmit="return false;"><input type="hidden" data-type="int" data-field="planting_id" value="{{ "{{" }} $plant.PlantingID {{ "}}" }}">{{ range $.Transitions }}{{ if eq .Name "Inspect" }}<button class="farm-plant-card" type="button" onclick="{{ .Navigate }}; return false;"><span class="farm-plant-dot" style="background:{{ "{{" }} $plant.CropColor {{ "}}" }}">{{ "{{" }} $plant.CropGlyph {{ "}}" }}</span><span><strong>{{ "{{" }} $plant.CropName {{ "}}" }}</strong><small>{{ "{{" }} $plant.PlayerName {{ "}}" }} · {{ "{{" }} $plant.Cells {{ "}}" }} cells · {{ "{{" }} $plant.Stage {{ "}}" }}</small><span class="farm-progress"><i style="width:{{ "{{" }} printf "%.0f" $plant.ProgressPercent {{ "}}" }}%"></i></span><small>growth {{ "{{" }} printf "%.0f%%" $plant.ProgressPercent {{ "}}" }} · moisture {{ "{{" }} printf "%.0f" $plant.Moisture {{ "}}" }} · stress {{ "{{" }} printf "%.0f" $plant.Stress {{ "}}" }}</small></span><span class="farm-arrow">→</span></button>{{ end }}{{ end }}</form>{{ "{{" }} end {{ "}}" }}</div>{{ "{{" }} else {{ "}}" }}<p class="farm-empty">No batches yet. Sow the first seed tray above.</p>{{ "{{" }} end {{ "}}" }}
+    {{ "{{" }} if .GardenPlants {{ "}}" }}<div class="farm-plants">{{ "{{" }} range $plant := .GardenPlants {{ "}}" }}<article class="farm-plant-entry" data-plant-preview data-plant-key="{{ "{{" }} $plant.PlantingID {{ "}}" }}" data-sown-day="{{ "{{" }} $plant.SownDay {{ "}}" }}" data-end-day="{{ "{{" }} $plant.EndDay {{ "}}" }}" data-harvest-day="{{ "{{" }} $plant.HarvestDay {{ "}}" }}" data-leaf-day="{{ "{{" }} $plant.LeafDay {{ "}}" }}" data-flower-day="{{ "{{" }} $plant.FlowerDay {{ "}}" }}" data-ripe-day="{{ "{{" }} $plant.RipeDay {{ "}}" }}" data-overripe-day="{{ "{{" }} $plant.OverripeDay {{ "}}" }}" data-spoil-day="{{ "{{" }} $plant.SpoilDay {{ "}}" }}" data-base-temperature="{{ "{{" }} $plant.BaseTemperature {{ "}}" }}" data-maturity="{{ "{{" }} $plant.GDDToMaturity {{ "}}" }}" data-cells="{{ "{{" }} $plant.Cells {{ "}}" }}" data-moisture="{{ "{{" }} printf "%.0f" $plant.Moisture {{ "}}" }}" data-stress="{{ "{{" }} printf "%.0f" $plant.Stress {{ "}}" }}" data-freshness="{{ "{{" }} printf "%.0f" $plant.FreshnessPercent {{ "}}" }}" data-yield="{{ "{{" }} printf "%.1f" $plant.Yield {{ "}}" }}" data-crew="{{ "{{" }} $plant.Crew {{ "}}" }}">{{ "{{" }} if $plant.Crew {{ "}}" }}<div class="farm-plant-card farm-plant-card-static">{{ "{{" }} else {{ "}}" }}<form class="farm-plant-form" onsubmit="return false;"><input type="hidden" data-type="int" data-field="planting_id" value="{{ "{{" }} $plant.PlantingID {{ "}}" }}">{{ range $.Transitions }}{{ if eq .Name "Inspect" }}<button class="farm-plant-card" type="button" onclick="{{ .Navigate }}; return false;">{{ end }}{{ end }}{{ "{{" }} end {{ "}}" }}<span class="farm-plant-dot" style="background:{{ "{{" }} $plant.CropColor {{ "}}" }}">{{ "{{" }} $plant.CropGlyph {{ "}}" }}</span><span><strong>{{ "{{" }} $plant.CropName {{ "}}" }}</strong><small>{{ "{{" }} $plant.PlayerName {{ "}}" }}</small><small data-plant-stage-label>{{ "{{" }} $plant.Cells {{ "}}" }} cells · {{ "{{" }} $plant.Stage {{ "}}" }}</small><span class="farm-progress"><i data-plant-growth-bar style="width:{{ "{{" }} printf "%.0f" $plant.ProgressPercent {{ "}}" }}%"></i></span><small data-plant-growth-label>growth {{ "{{" }} printf "%.0f%%" $plant.ProgressPercent {{ "}}" }} · moisture {{ "{{" }} printf "%.0f" $plant.Moisture {{ "}}" }} · stress {{ "{{" }} printf "%.0f" $plant.Stress {{ "}}" }} · fresh {{ "{{" }} printf "%.0f%%" $plant.FreshnessPercent {{ "}}" }} · yield {{ "{{" }} printf "%.1f" $plant.Yield {{ "}}" }}</small></span><span class="farm-arrow">{{ "{{" }} if $plant.Crew {{ "}}" }}crew{{ "{{" }} else {{ "}}" }}→{{ "{{" }} end {{ "}}" }}</span>{{ "{{" }} if $plant.Crew {{ "}}" }}</div>{{ "{{" }} else {{ "}}" }}</button></form>{{ "{{" }} end {{ "}}" }}</article>{{ "{{" }} end {{ "}}" }}</div>{{ "{{" }} else {{ "}}" }}<p class="farm-empty">No batches yet. Sow the first seed tray above.</p>{{ "{{" }} end {{ "}}" }}
   </section>
 </div>
+<aside class="farm-scrubber" data-farm-scrubber aria-label="Season preview">
+  <button class="farm-scrubber-play" type="button" data-scrubber-play aria-label="Play season preview" aria-pressed="false"><i class="bi bi-play-fill" aria-hidden="true"></i></button>
+  <input class="farm-scrubber-range" data-scrubber-range type="range" min="{{ "{{" }} .SeasonStart {{ "}}" }}" max="{{ "{{" }} .CurrentWorld.SeasonEnd {{ "}}" }}" step="1" value="{{ "{{" }} .CurrentWorld.Day {{ "}}" }}" aria-label="Preview a day in the current season">
+  <button class="farm-scrubber-today" type="button" data-scrubber-today aria-label="Return to today"><strong data-scrubber-day>D{{ "{{" }} .CurrentWorld.Day {{ "}}" }}</strong><span aria-hidden="true">·</span><span data-scrubber-phase aria-live="polite">Today</span></button>
+</aside>
 <style>
   .farm-board{max-width:1100px;margin:0 auto;padding:clamp(.65rem,3vw,1.8rem);color:#203f2b}.farm-board-head,.farm-panel-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}.farm-board-head{margin:.5rem 0 1rem}.farm-board-head h1{margin:.2rem 0;color:#17472e;font-size:clamp(1.5rem,5vw,2.7rem);font-weight:850;letter-spacing:-.04em}.farm-board-head p:last-child{margin:.25rem 0;color:#6b7d6c}.farm-kicker{margin:0;color:#678651;font-size:.68rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.farm-clock{display:flex;flex-wrap:wrap;gap:.5rem}.farm-button{min-height:44px;padding:.6rem .9rem;border:0;border-radius:.7rem;background:#2e704a;color:white;font:inherit;font-weight:750;cursor:pointer}.farm-button:hover{background:#205b3a}.farm-button-light{background:#eaf3e4;color:#295c3d}.farm-pause{background:#8c5944}.farm-weather{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;margin-bottom:.8rem}.farm-weather div{display:grid;justify-items:center;gap:.1rem;padding:.45rem .2rem;border:1px solid #e4ecdf;border-radius:.7rem;background:#f8fbf6}.farm-weather span,.farm-weather small{color:#718070;font-size:.68rem}.farm-weather strong{color:#386a47;font-size:1rem}.farm-panel{margin:.8rem 0;padding:clamp(.8rem,2.5vw,1.25rem);border:1px solid #dfe9d9;border-radius:1rem;background:#fff;box-shadow:0 5px 18px #204a3010}.farm-panel h2{margin:.2rem 0;color:#224e34;font-size:1.15rem}.farm-pill{padding:.3rem .65rem;border-radius:2rem;background:#edf5e9;color:#416848;font-size:.75rem;font-weight:700}.farm-map-scroll{overflow:auto;margin-top:.75rem;padding:.4rem;border-radius:.8rem;background:#edf4e5}.farm-map{display:block;width:100%;min-width:460px;height:auto}.farm-legend{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:.55rem;color:#778477;font-size:.7rem}.farm-legend span{display:flex;align-items:center;gap:.3rem}.farm-legend i{width:.65rem;height:.65rem;border-radius:50%;background:#76a56c}.legend-leaf{background:#a3c868!important}.legend-flower{background:#f1d46b!important}.legend-ripe{background:#d95d39!important}.farm-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.farm-form{display:grid;gap:.65rem;margin-top:.6rem}.farm-form label{display:grid;gap:.25rem;color:#49624c;font-size:.76rem;font-weight:750}.farm-form input,.farm-form select{min-width:0;min-height:42px;padding:.55rem .65rem;border:1px solid #cbd9c5;border-radius:.6rem;background:#fff;color:#284733;font:inherit}.farm-form-row{display:grid;grid-template-columns:.7fr 1.3fr;gap:.5rem}.farm-plants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.6rem}.farm-plant-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6rem;padding:.7rem;border:1px solid #e4ece0;border-radius:.8rem;color:inherit;text-decoration:none}.farm-plant-card:hover{border-color:#9cbd8f;background:#f8fbf6}.farm-plant-card strong,.farm-plant-card small{display:block}.farm-plant-card small{margin-top:.15rem;color:#718070;font-size:.68rem}.farm-plant-dot{display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%;color:white;font-size:1.15rem}.farm-progress{display:block;height:.28rem;margin-top:.35rem;overflow:hidden;border-radius:1rem;background:#e8eee5}.farm-progress i{display:block;height:100%;border-radius:inherit;background:#70a75d}.farm-arrow{color:#7a9871}.farm-empty{margin:.8rem 0 0;color:#718070;font-size:.85rem}@media(max-width:700px){.farm-actions-grid{grid-template-columns:1fr}.farm-plants{grid-template-columns:1fr}.farm-board-head{align-items:flex-start;flex-direction:column}.farm-clock{width:100%}.farm-clock button{flex:1}.farm-weather{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:260px){.farm-board{padding:.25rem}.farm-panel{padding:.55rem;border-radius:.6rem}.farm-board-head p:last-child{font-size:.7rem}.farm-weather{grid-template-columns:repeat(2,minmax(0,1fr))}.farm-form-row{grid-template-columns:1fr}.farm-plant-card{padding:.45rem}}
+  .farm-season{margin:.35rem 0 0;color:#5d6b4f}.farm-season strong{color:#2f4a2a}.farm-scores{margin-top:1rem}.farm-score-list{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.35rem}.farm-score-list li{display:grid;grid-template-columns:1fr auto auto;gap:1rem;align-items:center;padding:.55rem .8rem;border-radius:.7rem;background:#f4f1e6}.farm-score-list li:first-child{background:#f3e3a6}.farm-score-list strong{font-size:1.15rem}.legend-overripe{background:#8a5a2b!important}.legend-spoiled{background:#3b3027!important}
+  .farm-work{margin-top:1rem}.farm-work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:.75rem}.farm-work fieldset{border:1px solid #e2dccb;border-radius:.8rem;padding:.8rem 1rem;display:grid;gap:.6rem}.farm-work legend{font-weight:700;padding:0 .3rem}.farm-hint{margin:0;color:#6b725f;font-size:.9rem}
 </style>
+<style>
+  .farm-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, .82fr);
+    grid-template-areas: "head head" "weather score" "timeline timeline" "map work" "plants work";
+    align-items: start;
+    gap: 1rem;
+    max-width: 1380px;
+    margin: 0 auto;
+    color: #263b2b;
+  }
+  .farm-board-head {
+    display: grid;
+    grid-area: head;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, .82fr);
+    align-items: stretch;
+    gap: 1rem;
+  }
+  .farm-board-head > div:first-child {
+    min-width: 0;
+    padding: 1.35rem 1.5rem;
+    border: 1px solid #dfe8d7;
+    border-radius: 1.25rem;
+    background: linear-gradient(130deg, #f8fbf2, #edf5e6 62%, #f8f1dc);
+    box-shadow: 0 8px 26px rgba(48, 73, 42, .07);
+  }
+  .farm-board-head h1 {
+    margin: .2rem 0 .45rem;
+    color: #204c32;
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: clamp(2rem, 3.2vw, 3.25rem);
+    font-weight: 800;
+    letter-spacing: -.045em;
+    line-height: 1.05;
+  }
+  .farm-board-head > div:first-child > p:not(.farm-kicker) { margin: .25rem 0; color: #667661; }
+  .farm-season { margin: .45rem 0 0; color: #5d6b4f; }
+  .farm-season strong { color: #2f4a2a; }
+  .farm-clock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: .3rem 1rem;
+    min-height: 100%;
+    padding: 1rem 1.2rem;
+    border: 1px solid #e8dfc7;
+    border-radius: 1.25rem;
+    background: #fffaf0;
+    box-shadow: 0 8px 26px rgba(48, 73, 42, .05);
+  }
+  .farm-clock-info { display: grid; gap: .2rem; }
+  .farm-clock-info strong { color: #35593d; font-weight: 850; }
+  .farm-clock-info span { color: #758273; font-size: .82rem; }
+  .farm-clock-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .45rem; }
+  .farm-button {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: .65rem 1rem;
+    border: 1px solid #276443;
+    border-radius: .8rem;
+    background: #2e704a;
+    color: #fff;
+    font: inherit;
+    font-weight: 750;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .farm-button:hover { transform: translateY(-1px); background: #245c3d; box-shadow: 0 5px 12px rgba(27, 75, 47, .16); color: #fff; }
+  .farm-button-light { border-color: #d7e5cd; background: #eaf3e4; color: #295c3d; }
+  .farm-button-light:hover { background: #dcebd4; color: #244e34; }
+  .farm-weather {
+    grid-area: weather;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .5rem;
+    min-width: 0;
+  }
+  .farm-weather > div {
+    display: grid;
+    min-width: 0;
+    gap: .15rem;
+    justify-items: center;
+    padding: .6rem .35rem;
+    border: 1px solid #e4e9dc;
+    border-radius: .85rem;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(48, 73, 42, .045);
+  }
+  .farm-weather span,.farm-weather small { color: #788473; font-size: .68rem; white-space: nowrap; }
+  .farm-weather strong { color: #345b3e; font-size: 1rem; }
+  .farm-panel {
+    min-width: 0;
+    padding: 1.1rem;
+    border: 1px solid #e1e8db;
+    border-radius: 1.15rem;
+    background: #fffefa;
+    box-shadow: 0 8px 24px rgba(48, 73, 42, .055);
+  }
+  .farm-map-panel { grid-area: map; }
+  .farm-scores { grid-area: score; }
+  .farm-work { grid-area: work; position: sticky; top: 1rem; align-self: start; }
+  .farm-plant-list { grid-area: plants; }
+  .farm-panel-head { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: .85rem; }
+  .farm-panel h2 { margin: .15rem 0 0; color: #294b34; font-size: clamp(1.05rem, 1.6vw, 1.35rem); font-weight: 800; letter-spacing: -.025em; }
+  .farm-kicker { margin: 0; color: #718b58; font-size: .68rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+  .farm-pill { display: inline-flex; flex: 0 0 auto; align-items: center; padding: .35rem .65rem; border: 1px solid #e4ebdc; border-radius: 999px; background: #f3f7ed; color: #57754d; font-size: .75rem; font-weight: 750; }
+  .farm-map-scroll { overflow: auto; border-radius: .85rem; background: #e7f0dd; }
+  .farm-map { display: block; width: 100%; min-width: 560px; height: auto; }
+  .farm-legend { display: flex; flex-wrap: wrap; gap: .45rem .8rem; padding-top: .8rem; }
+  .farm-legend span { display: inline-flex; align-items: center; gap: .35rem; color: #66745f; font-size: .72rem; }
+  .farm-legend i { width: .65rem; height: .65rem; border: 1px solid rgba(38, 59, 43, .12); border-radius: 50%; background: #88af5b; }
+  .legend-seedling { background: #b6d38d!important; }
+  .legend-leaf { background: #6ea65a!important; }
+  .legend-flower { background: #f3d56b!important; }
+  .legend-ripe { background: #d17c43!important; }
+  .legend-overripe { background: #8a5a2b!important; }
+  .legend-spoiled { background: #3b3027!important; }
+  .farm-score-list { display: grid; gap: .4rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+  .farm-score-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .8rem; padding: .65rem .75rem; border: 1px solid #edf0e7; border-radius: .75rem; background: #f8f8f0; }
+  .farm-score-list li:first-child { border-color: #eadb9d; background: #fff5d5; }
+  .farm-score-list li span { overflow: hidden; color: #38553d; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+  .farm-score-list small { color: #7d8674; }
+  .farm-score-list strong { color: #2e704a; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .farm-note { margin: .8rem 0 0; padding: .8rem .9rem; border-left: 4px solid #82a667; border-radius: .6rem; background: #f3f8ee; color: #4f6c4e; }
+  .farm-work h2 { margin-bottom: .8rem; }
+  .farm-form,.farm-form fieldset { display: grid; gap: .75rem; }
+  .farm-form-row,.farm-work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .farm-work-grid { grid-template-columns: minmax(0, 1fr); }
+  .farm-form label { display: grid; min-width: 0; gap: .3rem; color: #52644d; font-size: .78rem; font-weight: 750; }
+  .farm-form input,.farm-form select,.farm-join input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: .55rem .65rem;
+    border: 1px solid #d9e3d2;
+    border-radius: .65rem;
+    background: #fff;
+    color: #2f4434;
+    font: inherit;
+  }
+  .farm-form input:focus,.farm-form select:focus,.farm-join input:focus { outline: 3px solid rgba(121, 160, 92, .2); border-color: #7fa26c; }
+  .farm-work fieldset { min-width: 0; margin: 0; padding: .85rem; border: 1px solid #e1e8db; border-radius: .85rem; background: #fff; }
+  .farm-work legend { float: none; width: auto; margin: 0; padding: 0 .25rem; color: #36573c; font-size: .86rem; font-weight: 800; }
+  .farm-hint { margin: 0; color: #6b725f; font-size: .84rem; }
+  .farm-work fieldset .farm-button { width: 100%; }
+  .farm-plants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .farm-plant-entry { min-width: 0; }
+  .farm-plant-form { min-width: 0; margin: 0; }
+  .farm-plant-card { display: grid; width: 100%; min-height: 88px; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .65rem; border: 1px solid #e2e8da; border-radius: .85rem; background: #fff; color: #334936; text-align: left; cursor: pointer; }
+  .farm-plant-card-static { cursor: default; }
+  .farm-plant-card:hover { border-color: #a9c29a; background: #fbfdf8; }
+  .farm-plant-card > span:nth-child(2) { display: grid; min-width: 0; gap: .18rem; }
+  .farm-plant-card strong { overflow: hidden; color: #2c5438; text-overflow: ellipsis; white-space: nowrap; }
+  .farm-plant-card small { color: #798373; font-size: .68rem; line-height: 1.35; }
+  .farm-plant-dot { display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border-radius: 50%; color: #fff; font-size: 1.15rem; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55); }
+  .farm-progress { height: .35rem; overflow: hidden; border-radius: 999px; background: #e9eee5; }
+  .farm-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8cb568, #4e9564); }
+  .farm-arrow { color: #8b9b80; font-size: 1.2rem; }
+  .farm-empty { margin: 0; padding: 1.4rem; border: 1px dashed #cbd9c1; border-radius: .9rem; background: #f7faf3; color: #71816b; text-align: center; }
+  .farm-timeline { grid-area: timeline; display: grid; gap: .85rem; }
+  .farm-scrubber { display: none; }
+  .farm-timeline .farm-panel-head { margin: 0; }
+  .farm-timeline-range-label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: #4c614d; font-weight: 800; }
+  .farm-timeline-range-label output { color: #23613e; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .farm-timeline-range { width: 100%; min-height: 28px; margin: 0; accent-color: #347b50; cursor: ew-resize; }
+  .farm-timeline-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .farm-timeline-actions .farm-button { min-height: 40px; padding: .45rem .8rem; }
+  .farm-timeline-window { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: .55rem .8rem; }
+  .farm-timeline-window > strong { color: #3e5942; font-size: .82rem; }
+  .farm-timeline-window > span { color: #748171; font-size: .76rem; }
+  .farm-timeline-window [role="group"] { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .farm-timeline-window button { min-width: 42px; min-height: 36px; padding: .3rem .55rem; border: 1px solid #dfe8d7; border-radius: .65rem; background: #fff; color: #61745e; font: inherit; font-size: .76rem; font-weight: 750; cursor: pointer; }
+  .farm-timeline-window button[aria-pressed="true"] { border-color: #7fa26c; background: #e7f1df; color: #245c3d; }
+  .farm-timeline-chart-wrap { overflow: hidden; border: 1px solid #e5ebdf; border-radius: .85rem; background: linear-gradient(#fbfcf8 0 70%, #f5f7ef 70%); }
+  .farm-timeline-chart { display: block; width: 100%; min-height: 190px; }
+  .farm-chart-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; color: #748171; font-size: .72rem; }
+  .farm-chart-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+  .farm-chart-legend i { width: 1.15rem; height: .16rem; border-radius: 99px; background: #387c51; }
+  .farm-chart-legend .farm-chart-legend-normal { height: 0; border-top: 2px dashed #bdc9a9; background: transparent; }
+  .farm-chart-legend .farm-chart-legend-rain { width: .45rem; height: .55rem; background: #81aeca; opacity: .7; }
+  .farm-chart-normal,.farm-chart-temperature { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .farm-chart-normal { stroke: #bdc9a9; stroke-width: 1.4; stroke-dasharray: 4 5; }
+  .farm-chart-temperature { stroke: #387c51; stroke-width: 2.2; }
+  .farm-chart-rain { fill: #81aeca; opacity: .46; }
+  .farm-chart-cursor { stroke: #d1774d; stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+  .farm-timeline-stats { display: grid; grid-template-columns: repeat(3, minmax(0, .7fr)) minmax(0, 1.8fr); gap: .5rem; align-items: center; }
+  .farm-timeline-stats > div { display: grid; gap: .12rem; padding: .55rem .7rem; border-radius: .7rem; background: #f6f8f1; }
+  .farm-timeline-stats small { color: #7a8574; font-size: .68rem; }
+  .farm-timeline-stats strong { color: #315b3d; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .farm-timeline-stats p { margin: 0; color: #6f7a6a; font-size: .76rem; line-height: 1.4; }
+  .farm-map-plant [data-stage-shape] { display: none; }
+  .farm-map-status,.farm-map-mobile-title { display: none; }
+  .farm-map-plant[data-stage="flower"] [data-stage-shape="flower"],.farm-map-plant[data-stage="ripe"] [data-stage-shape="ripe"],.farm-map-plant[data-stage="overripe"] [data-stage-shape="overripe"],.farm-map-plant[data-stage="spoiled"] [data-stage-shape="spoiled"],.farm-map-plant[data-stage="harvested"] [data-stage-shape="harvested"],.farm-map-plant[data-stage="planned"] [data-stage-shape="planned"],.farm-map-plant[data-stage="lost"] [data-stage-shape="lost"] { display: initial; }
+  .farm-map-plant[data-stage="harvested"] .farm-map-stem,.farm-map-plant[data-stage="harvested"] .farm-map-leaf,.farm-map-plant[data-stage="lost"] .farm-map-stem,.farm-map-plant[data-stage="lost"] .farm-map-leaf,.farm-map-plant[data-stage="planned"] .farm-map-stem,.farm-map-plant[data-stage="planned"] .farm-map-leaf { display: none; }
+  @media(max-width:1050px) and (min-width:768px) {
+    .farm-board { grid-template-columns: minmax(0, 1.1fr) minmax(290px, .9fr); }
+    .farm-board-head { grid-template-columns: minmax(0, 1.1fr) minmax(290px, .9fr); }
+    .farm-plants { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media(max-width:767px) {
+    .farm-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "map" "weather" "plants" "timeline" "work" "score"; gap: .7rem; padding-bottom: 4.5rem; }
+    .farm-board-head { position: static; grid-area: head; grid-template-columns: minmax(0, 1fr); align-items: center; gap: .6rem; margin: -.75rem -.75rem 0; padding: .7rem .75rem; border-bottom: 1px solid #e1e8db; background: rgba(247, 250, 242, .97); box-shadow: 0 5px 14px rgba(42, 64, 42, .07); }
+    .farm-board-head > div:first-child { padding: .4rem 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .farm-board-head h1 { margin: .1rem 0; font-size: 1.3rem; }
+    .farm-board-head > div:first-child > p:not(.farm-kicker):not(.farm-season) { display: none; }
+    .farm-kicker { font-size: .6rem; }
+    .farm-season { max-width: 34ch; font-size: .72rem; }
+    .farm-clock { display: flex; min-width: 0; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+    .farm-clock-info { display: none; }
+    .farm-clock-actions { min-width: 0; justify-content: flex-start; }
+    .farm-clock .farm-button { min-height: 44px; padding: .55rem .65rem; font-size: .78rem; }
+    .farm-weather { grid-area: weather; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; overflow: hidden; padding-bottom: .15rem; }
+    .farm-weather > div { padding: .5rem .1rem; }
+    .farm-weather span,.farm-weather small { font-size: .58rem; }
+    .farm-weather strong { font-size: .86rem; }
+    .farm-timeline-range-label,.farm-timeline-range,.farm-timeline-actions { display: none; }
+    .farm-timeline-window { grid-template-columns: minmax(0,1fr); }
+    .farm-timeline-window [role="group"] { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); }
+    .farm-timeline-window button { min-width: 0; }
+    .farm-timeline-stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .farm-timeline-stats p { grid-column: 1 / -1; }
+    .farm-timeline-chart { min-height: 150px; }
+    .farm-panel { padding: .85rem; border-radius: 1rem; }
+    .farm-panel-head { align-items: flex-start; flex-wrap: wrap; }
+    .farm-panel h2 { font-size: 1.05rem; }
+    .farm-pill { max-width: 100%; font-size: .68rem; text-align: center; white-space: normal; }
+    .farm-map-panel .farm-panel-head > div:first-child { display: grid; gap: .2rem; }
+    .farm-map-panel .farm-panel-head .farm-kicker,.farm-map-panel .farm-panel-head h2,.farm-map-panel .farm-panel-head > .farm-pill { display: none; }
+    .farm-map-mobile-title { display: inline; color: #315b3d; font-size: .8rem; }
+    .farm-map-status { display: block; margin: 0; color: #6b7a66; font-size: .68rem; line-height: 1.3; }
+    .farm-map-scroll { overflow: hidden; }
+    .farm-map { width: 100%; min-width: 0; }
+    .farm-map-plot-soil,.farm-map-sun-label { display: none; }
+    .farm-map-plot-label { font-size: .17px; font-weight: 800; }
+    .farm-map-plant { transform-box: fill-box; transform-origin: center; scale: 1.45; }
+    .farm-scrubber { position: fixed; inset: auto max(.6rem, env(safe-area-inset-right)) calc(66px + env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left)); z-index: 999; display: flex; align-items: center; gap: .5rem; padding: .4rem .5rem; border: 1px solid #dfe8d7; border-radius: .9rem; background: rgba(255, 254, 250, .97); box-shadow: 0 8px 26px rgba(32, 54, 38, .18); backdrop-filter: blur(14px); }
+    .farm-scrubber-play { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; padding: 0; border: 1px solid #cbd9c1; border-radius: .7rem; background: #edf5e6; color: #245c3d; font-size: 1.2rem; }
+    .farm-scrubber-range { width: auto; min-width: 0; min-height: 34px; flex: 1; margin: 0; accent-color: #347b50; cursor: ew-resize; touch-action: pan-y; }
+    .farm-scrubber-today { display: flex; min-height: 40px; flex: 0 0 auto; align-items: center; gap: .25rem; padding: 0 .5rem; border: 1px solid #dfe8d7; border-radius: .7rem; background: #eff5e9; color: #4c7049; font-size: .7rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .farm-scrubber-today strong { color: #245c3d; }
+    .farm-scores,.farm-work,.farm-plant-list { position: static; }
+    .farm-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .farm-plants { grid-template-columns: minmax(0, 1fr); }
+    .farm-plant-card { min-height: 82px; }
+    .farm-note { font-size: .82rem; }
+  }
+  @media(max-width:380px) {
+    .farm-board-head { grid-template-columns: minmax(0, 1fr); }
+    .farm-clock { justify-content: flex-start; }
+    .farm-form-row { grid-template-columns: minmax(0, 1fr); }
+    .farm-panel-head { flex-wrap: wrap; }
+    .farm-pill { max-width: 100%; }
+  }
+</style>
+<script>
+(() => {
+  const timeline = document.querySelector("[data-farm-timeline]");
+  if (!timeline) return;
+
+  const board = timeline.closest(".farm-board");
+  const dock = board.parentElement.querySelector("[data-farm-scrubber]");
+  const range = timeline.querySelector("[data-timeline-range]");
+  const dockRange = dock.querySelector("[data-scrubber-range]");
+  const samples = Array.from(timeline.querySelectorAll("[data-season-series] [data-day]"), (item) => ({
+    day: Number(item.dataset.day),
+    temperature: Number(item.dataset.temperature),
+    rain: Number(item.dataset.rain),
+    normal: Number(item.dataset.normal)
+  }));
+  if (!samples.length) {
+    dock.hidden = true;
+    return;
+  }
+
+  const today = Number(timeline.dataset.today);
+  const start = Number(timeline.dataset.start);
+  const end = Number(timeline.dataset.end);
+  const season = timeline.dataset.season;
+  const previous = window.__farmTimeline;
+  const wasPlaying = Boolean(previous && previous.season === season && previous.playing);
+  const state = previous && previous.season === season ? previous : {season, day: today, windowDays: 7, followToday: true};
+  if (state.timer) window.clearInterval(state.timer);
+  state.timer = 0;
+  state.playing = wasPlaying;
+  if (state.followToday) state.day = today;
+  state.day = Math.max(start, Math.min(end, Number(state.day) || today));
+  if (![1, 3, 7, 14, 30].includes(Number(state.windowDays))) state.windowDays = 7;
+  window.__farmTimeline = state;
+
+  const byDay = new Map(samples.map((sample) => [sample.day, sample]));
+  const cards = Array.from(board.querySelectorAll("[data-plant-preview]"));
+  const markers = Array.from(board.querySelectorAll(".farm-map-plant"));
+  const markerByKey = new Map(markers.map((marker) => [marker.dataset.plantKey, marker]));
+  const weatherStrip = board.querySelector(".farm-weather");
+  const cursor = timeline.querySelector("[data-timeline-cursor]");
+  const chart = timeline.querySelector(".farm-timeline-chart");
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  const stageAt = (plant, day) => {
+    const sown = Number(plant.dataset.sownDay);
+    const harvest = Number(plant.dataset.harvestDay);
+    const seasonEnd = Number(plant.dataset.endDay);
+    if (day < sown) return "planned";
+    if (harvest > 0 && day >= harvest) return "harvested";
+    if (day >= seasonEnd && (harvest === 0 || day < harvest)) return "lost";
+    if (day >= Number(plant.dataset.spoilDay)) return "spoiled";
+    if (day >= Number(plant.dataset.overripeDay)) return "overripe";
+    if (day >= Number(plant.dataset.ripeDay)) return "ripe";
+    if (day >= Number(plant.dataset.flowerDay)) return "flower";
+    if (day >= Number(plant.dataset.leafDay)) return "leaf";
+    return "seedling";
+  };
+
+  const growthAt = (plant, day) => {
+    const sown = Number(plant.dataset.sownDay);
+    const harvest = Number(plant.dataset.harvestDay);
+    const lastDay = harvest > 0 && day >= harvest ? harvest : Math.min(day, Number(plant.dataset.endDay));
+    if (lastDay < sown) return 0;
+    let heat = 0;
+    for (let d = sown; d <= lastDay; d += 1) {
+      const sample = byDay.get(d);
+      if (sample) heat += Math.max(0, sample.temperature - Number(plant.dataset.baseTemperature));
+    }
+    return Math.max(0, Math.min(100, heat / Math.max(1, Number(plant.dataset.maturity)) * 100));
+  };
+
+  const drawChart = () => {
+    const rainGroup = chart.querySelector("[data-timeline-rain]");
+    const tempPath = chart.querySelector("[data-timeline-temperature]");
+    const normalPath = chart.querySelector("[data-timeline-normal]");
+    const left = 24;
+    const right = 976;
+    const width = right - left;
+    const top = 14;
+    const tempBottom = 178;
+    const rainBottom = 244;
+    const xAt = (index) => left + index / Math.max(1, samples.length - 1) * width;
+    const yAt = (temperature) => tempBottom - Math.max(0, Math.min(34, temperature)) / 34 * (tempBottom - top);
+    const half = Math.floor(Number(state.windowDays) / 2);
+    const points = samples.map((sample, index) => {
+      const first = Math.max(0, index - half);
+      const last = Math.min(samples.length, index + half + 1);
+      const mean = samples.slice(first, last).reduce((sum, item) => sum + item.temperature, 0) / (last - first);
+      return `${index ? "L" : "M"}${xAt(index).toFixed(1)},${yAt(mean).toFixed(1)}`;
+    }).join(" ");
+    const normal = samples.map((sample, index) => `${index ? "L" : "M"}${xAt(index).toFixed(1)},${yAt(sample.normal).toFixed(1)}`).join(" ");
+    tempPath.setAttribute("d", points);
+    normalPath.setAttribute("d", normal);
+    rainGroup.replaceChildren();
+    const barWidth = Math.max(1.3, width / samples.length * .7);
+    samples.forEach((sample, index) => {
+      const bar = document.createElementNS(svgNS, "rect");
+      const height = Math.max(1, sample.rain / 16 * 45);
+      bar.setAttribute("class", "farm-chart-rain");
+      bar.setAttribute("x", (xAt(index) - barWidth / 2).toFixed(1));
+      bar.setAttribute("y", (rainBottom - height).toFixed(1));
+      bar.setAttribute("width", barWidth.toFixed(1));
+      bar.setAttribute("height", height.toFixed(1));
+      rainGroup.appendChild(bar);
+    });
+  };
+
+  const updateWeather = (day) => {
+    if (!weatherStrip) return;
+    weatherStrip.replaceChildren();
+    samples.filter((sample) => sample.day <= day).slice(-7).forEach((sample) => {
+      const item = document.createElement("div");
+      const date = document.createElement("span");
+      const temperature = document.createElement("strong");
+      const rain = document.createElement("small");
+      date.textContent = `Day ${sample.day}`;
+      temperature.textContent = `${sample.temperature.toFixed(0)}°`;
+      rain.textContent = `☂ ${sample.rain.toFixed(1)} mm`;
+      item.append(date, temperature, rain);
+      weatherStrip.appendChild(item);
+    });
+  };
+
+  const updatePlants = (day) => {
+    let growing = 0;
+    let ripe = 0;
+    let overripe = 0;
+    cards.forEach((plant) => {
+      const stage = stageAt(plant, day);
+      if (["seedling", "leaf", "flower"].includes(stage)) growing += 1;
+      if (stage === "ripe") ripe += 1;
+      if (stage === "overripe") overripe += 1;
+      const progress = growthAt(plant, day);
+      const stageLabel = plant.querySelector("[data-plant-stage-label]");
+      const growthBar = plant.querySelector("[data-plant-growth-bar]");
+      const growthLabel = plant.querySelector("[data-plant-growth-label]");
+      plant.dataset.stage = stage;
+      if (stageLabel) stageLabel.textContent = `${plant.dataset.cells} cells · ${stage}`;
+      if (growthBar) growthBar.style.width = `${progress.toFixed(0)}%`;
+      if (growthLabel) {
+        const moisture = plant.dataset.moisture;
+        const stress = plant.dataset.stress;
+        const freshness = plant.dataset.freshness;
+        const yieldValue = plant.dataset.yield;
+        growthLabel.textContent = day === today
+          ? `growth ${progress.toFixed(0)}% · moisture ${moisture} · stress ${stress} · fresh ${freshness}% · yield ${yieldValue}`
+          : `preview growth ${progress.toFixed(0)}% · today's moisture ${moisture} · yield snapshot ${yieldValue}`;
+      }
+      const marker = markerByKey.get(plant.dataset.plantKey);
+      if (marker) marker.dataset.stage = stage;
+    });
+    return cards.length
+      ? `${growing} growing · ${ripe} ripe${overripe ? ` · ${overripe} overripe` : ""}`
+      : "No planted batches yet";
+
+    const grouped = new Map();
+    markers.forEach((marker) => {
+      if (!grouped.has(marker.dataset.plotId)) grouped.set(marker.dataset.plotId, []);
+      grouped.get(marker.dataset.plotId).push(marker);
+    });
+    grouped.forEach((plotPlants) => {
+      const active = plotPlants.filter((plant) => {
+        const harvest = Number(plant.dataset.harvestDay);
+        const visibleUntil = harvest > 0 ? harvest : Number(plant.dataset.endDay);
+        return day >= Number(plant.dataset.sownDay) && day <= visibleUntil;
+      }).sort((a, b) => Number(b.dataset.sownDay) - Number(a.dataset.sownDay));
+      const previousPlants = plotPlants.filter((plant) => Number(plant.dataset.sownDay) <= day)
+        .sort((a, b) => Number(b.dataset.sownDay) - Number(a.dataset.sownDay));
+      const futurePlants = plotPlants.filter((plant) => Number(plant.dataset.sownDay) > day)
+        .sort((a, b) => Number(a.dataset.sownDay) - Number(b.dataset.sownDay));
+      const chosen = active[0] || previousPlants[0] || futurePlants[0];
+      plotPlants.forEach((plant) => { plant.style.display = plant === chosen ? "" : "none"; });
+    });
+  };
+
+  const applyDay = () => {
+    const day = Math.max(start, Math.min(end, Number(state.day)));
+    state.day = day;
+    range.value = String(day);
+    dockRange.value = String(day);
+    timeline.querySelector("[data-timeline-day]").textContent = String(day);
+    const phase = day === today
+      ? `Today · day ${day} · shared clock unchanged`
+      : day < today
+        ? `Past simulation · day ${day} · shared clock unchanged`
+        : `Seeded forecast · day ${day} · shared clock unchanged`;
+    timeline.querySelector("[data-timeline-phase]").textContent = phase;
+    dock.querySelector("[data-scrubber-day]").textContent = `D${day}`;
+    dock.querySelector("[data-scrubber-phase]").textContent = day === today ? "Today" : day < today ? "Past" : "Forecast";
+    const displayDate = new Date(`${timeline.dataset.date}T12:00:00`);
+    displayDate.setDate(displayDate.getDate() + day - today);
+    const dateLabel = displayDate.toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
+    const sampleIndex = Math.max(0, samples.findIndex((sample) => sample.day === day));
+    const x = 24 + sampleIndex / Math.max(1, samples.length - 1) * 952;
+    cursor.setAttribute("x1", x.toFixed(1));
+    cursor.setAttribute("x2", x.toFixed(1));
+
+    const firstDay = Math.max(start, day - Number(state.windowDays) + 1);
+    const window = samples.filter((sample) => sample.day >= firstDay && sample.day <= day);
+    const mean = window.reduce((sum, sample) => sum + sample.temperature, 0) / Math.max(1, window.length);
+    const rain = window.reduce((sum, sample) => sum + sample.rain, 0);
+    const heat = window.reduce((sum, sample) => sum + Math.max(0, sample.temperature - 5), 0);
+    timeline.querySelector("[data-window-mean]").textContent = `${mean.toFixed(1)}°C`;
+    timeline.querySelector("[data-window-rain]").textContent = `${rain.toFixed(1)} mm`;
+    timeline.querySelector("[data-window-gdd]").textContent = `${heat.toFixed(1)} GDD`;
+    timeline.querySelector("[data-window-summary]").textContent = Number(state.windowDays) === 7
+      ? "7-day window matches the rain-memory horizon used by soil moisture. GDD uses a 5°C base."
+      : `Trailing ${state.windowDays}-day totals; the temperature curve uses a centered rolling mean. GDD uses a 5°C base.`;
+    timeline.querySelectorAll("[data-window-days]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.windowDays) === Number(state.windowDays)));
+    });
+    updateWeather(day);
+    const summary = updatePlants(day);
+    board.querySelector("[data-map-status]").textContent = `${dateLabel} · ${summary}`;
+  };
+
+  const stopPreview = () => {
+    if (state.timer) window.clearInterval(state.timer);
+    state.timer = 0;
+    state.playing = false;
+    updatePlayButtons();
+  };
+
+  const updatePlayButtons = () => {
+    const label = state.playing
+      ? '<i class="bi bi-pause-fill" aria-hidden="true"></i>Pause preview'
+      : '<i class="bi bi-play-fill" aria-hidden="true"></i>Play preview';
+    const panelButton = timeline.querySelector("[data-timeline-play]");
+    panelButton.setAttribute("aria-pressed", String(state.playing));
+    panelButton.innerHTML = label;
+    const dockButton = dock.querySelector("[data-scrubber-play]");
+    dockButton.setAttribute("aria-pressed", String(state.playing));
+    dockButton.setAttribute("aria-label", state.playing ? "Pause season preview" : "Play season preview");
+    dockButton.innerHTML = state.playing
+      ? '<i class="bi bi-pause-fill" aria-hidden="true"></i>'
+      : '<i class="bi bi-play-fill" aria-hidden="true"></i>';
+  };
+
+  const startPreview = (restartAtEnd) => {
+    state.followToday = false;
+    if (restartAtEnd && state.day >= end) state.day = start;
+    state.playing = true;
+    updatePlayButtons();
+    const stride = Math.max(1, Math.ceil((end - start) / 180));
+    state.timer = window.setInterval(() => {
+      state.day = Math.min(end, Number(state.day) + stride);
+      applyDay();
+      if (state.day >= end) stopPreview();
+    }, 30);
+  };
+
+  drawChart();
+  timeline.querySelectorAll("[data-window-days]").forEach((button) => { button.onclick = () => {
+    state.windowDays = Number(button.dataset.windowDays);
+    drawChart();
+    applyDay();
+  }; });
+  const setDayFromRange = (input) => {
+    stopPreview();
+    state.followToday = false;
+    state.day = Number(input.value);
+    applyDay();
+  };
+  range.oninput = () => setDayFromRange(range);
+  dockRange.oninput = () => setDayFromRange(dockRange);
+  const showToday = () => {
+    stopPreview();
+    state.followToday = true;
+    state.day = today;
+    applyDay();
+  };
+  timeline.querySelector("[data-timeline-today]").onclick = showToday;
+  dock.querySelector("[data-scrubber-today]").onclick = showToday;
+  const togglePreview = () => {
+    if (state.playing) {
+      stopPreview();
+      return;
+    }
+    startPreview(true);
+    applyDay();
+  };
+  timeline.querySelector("[data-timeline-play]").onclick = togglePreview;
+  dock.querySelector("[data-scrubber-play]").onclick = togglePreview;
+  applyDay();
+  if (state.playing) startPreview(false);
+})();
+</script>

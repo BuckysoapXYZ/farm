@@ -5,10 +5,12 @@ import "time"
 type LastUpdate time.Time
 type WorldID int32
 type Day int32
+type Season int32
 type Seed int32
 type Latitude float64
 type SecondsPerDay int16
 type PlayerID int32
+type PlanID int32
 type Name string
 type PlotID int32
 type PlotRow int16
@@ -43,12 +45,16 @@ type Spec interface {
 	Planting() Planting
 	// Watering @ui: sidebar_icon="droplet"
 	Watering() Watering
+	// Plan @ui: sidebar_icon="calendar3"
+	Plan() Plan
 }
 
 type World interface {
 	// WorldID @ui: column_name="ID"
 	WorldID() WorldID
+	Season() Season
 	Day() Day
+	SeasonEnd() Day
 	Running() bool
 	Seed() Seed
 	Latitude() Latitude
@@ -79,6 +85,8 @@ type Plot interface {
 	// LastUpdate @ui: column_format="timestamp_ms"
 	// LastUpdate @xyz: private
 	LastUpdate() LastUpdate
+	Plantings(target Planting, via Planting) []Planting
+	Plans(target Plan, via Plan) []Plan
 }
 
 type Crop interface {
@@ -98,10 +106,13 @@ type Crop interface {
 type Planting interface {
 	// PlantingID @ui: column_name="ID"
 	PlantingID() PlantingID
+	WorldID() WorldID
+	Season() Season
 	PlotID() PlotID
 	CropID() CropID
 	PlayerID() PlayerID
 	SownDay() Day
+	HarvestDay() Day
 	TrayCells() TrayCells
 	TrayMedium() TrayMedium
 	Mulched() Mulched
@@ -112,11 +123,14 @@ type Planting interface {
 	Plot(target Plot) Plot
 	Crop(target Crop) Crop
 	Player(target Player) Player
+	World(target World) World
 }
 
 type Watering interface {
 	// WateringID @ui: column_name="ID"
 	WateringID() WateringID
+	WorldID() WorldID
+	Season() Season
 	PlotID() PlotID
 	PlayerID() PlayerID
 	Day() Day
@@ -125,5 +139,22 @@ type Watering interface {
 	// LastUpdate @xyz: private
 	LastUpdate() LastUpdate
 	Plot(target Plot) Plot
+	Player(target Player) Player
+	World(target World) World
+}
+
+type Plan interface {
+	// PlanID @ui: column_name="ID"
+	PlanID() PlanID
+	PlotID() PlotID
+	CropID() CropID
+	PlayerID() PlayerID
+	SowOffset() Day
+	TrayCells() TrayCells
+	// LastUpdate @ui: column_format="timestamp_ms"
+	// LastUpdate @xyz: private
+	LastUpdate() LastUpdate
+	Plot(target Plot) Plot
+	Crop(target Crop) Crop
 	Player(target Player) Player
 }

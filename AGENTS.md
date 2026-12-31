@@ -23,7 +23,7 @@ farm` draws the pages and moves. `grace` is `../grace/grace` when it is not on y
 | Word | What it is | Example from this contract |
 |---|---|---|
 | entity | a record type in `spec.go`; its methods are its fields | `type World interface { ... }` |
-| field | one method of an entity; its type is a named value type, so a price is never a weight | `Day() Day` with `type Day int32` |
+| field | one method of an entity; its type is a named value type, so a price is never a weight | `Season() Season` with `type Season int32` |
 | value | a named, checked expression a page can show; `// Workflow @xyz: value=` is for every page | `// BoardPage @xyz: value="GardenPlots = sort_by(table(Plot), .PlotID, false)"` |
 | page | an interface in `workflow.go` with a route and a title; its template shows it | `// HomePage @ui: route="/farm", title="Farm \| a shared garden game"` |
 | move | a page method returning another page; with `action=` it writes first, then moves | `Garden(WorldID) BoardPage` |
@@ -42,8 +42,8 @@ value or field is a contract change, never a template workaround.
 ## You must not edit
 
 - **The frame**, stamped from `archetype.lock` and restamped by `grace reforge farm` (your change would be lost):
-  `ui/shared/gohtml.breadcrumb.xyz`, `ui/shared/gohtml.header.xyz`, `ui/shared/gohtml.layout.xyz`,
-  `ui/shared/gohtml.sidebar.xyz`.
+  `ui/shared/gohtml.breadcrumb.xyz`, `ui/shared/gohtml.header.xyz`, `ui/shared/gohtml.home.xyz`,
+  `ui/shared/gohtml.layout.xyz`, `ui/shared/gohtml.sidebar.xyz`.
 - `contract/`, `data/`, `archetype.lock` and this file (rewritten by `grace agents farm`) are not template
   work. No code files, and no symlink that leaves `ui/`.
 
@@ -79,7 +79,7 @@ template reads (escaped); *moves* are its `.Transitions` (`Name → TargetPage "
 | Page | Route | Template | Values | State and data | Moves |
 |---|---|---|---|---|---|
 | HomePage | `/farm` | `ui/shared/page/gohtml.home_page.xyz` | `HomeWorld`, `HomePlayers` | – | `Garden` → BoardPage "Enter the garden", `Join` → HomePage "Join this garden" |
-| BoardPage | `/farm/{world_id}` | `ui/shared/page/gohtml.board_page.xyz` | `CurrentWorld`, `GardenPlots`, `GardenCrops`, `GardenPlayers`, `GardenPlants`, `GardenWeather`, `CurrentDate`, `GardenDaylight`, `CurrentTemperature`, `CurrentRain` | `WorldID`, `World` | `Home` → HomePage, `NextDay` → BoardPage "Next day", `Start` → BoardPage "Start clock", `Pause` → BoardPage "Pause clock", `Sow` → BoardPage "Sow a seed-tray batch", `Water` → BoardPage "Water this plot", `Inspect` → PlantingPage |
-| PlantingPage | `/farm/planting/{planting_id}` | `ui/shared/page/gohtml.planting_page.xyz` | `SelectedPlanting`, `SelectedProgress`, `SelectedProgressPercent`, `SelectedMoisture`, `SelectedStress` | `PlantingID`, `Planting` | `Home` → HomePage, `Mulch` → PlantingPage "Add mulch", `Harvest` → PlantingPage "Harvest this batch" |
+| BoardPage | `/farm/{world_id}` | `ui/shared/page/gohtml.board_page.xyz` | `CurrentWorld`, `GardenPlots`, `GardenCrops`, `GardenPlayers`, `GardenPlants`, `SeasonDaysLeft`, `SeasonOver`, `SeasonHarvest`, `SeasonScores`, `GardenWeather`, `CurrentDate`, `GardenDaylight`, `CurrentTemperature`, `CurrentRain` | `WorldID`, `World` | `Home` → HomePage, `NextDay` → BoardPage "Next day", `Start` → BoardPage "Start clock", `Pause` → BoardPage "Pause clock", `NewSeason` → BoardPage "Start a new season", `Sow` → BoardPage "Sow a seed-tray batch", `Water` → BoardPage "Water this plot", `Inspect` → PlantingPage |
+| PlantingPage | `/farm/planting/{planting_id}` | `ui/shared/page/gohtml.planting_page.xyz` | `SelectedPlanting`, `SelectedPlant` | `PlantingID`, `Planting` | `Home` → HomePage, `Mulch` → PlantingPage "Add mulch", `Harvest` → PlantingPage "Harvest this batch" |
 
-Every page can also read the domain's shared values: `WorldSeed`, `WorldDay`.
+Every page can also read the domain's shared values: `WorldSeed`, `WorldDay`, `WorldSeason`, `FarmPlants`.
