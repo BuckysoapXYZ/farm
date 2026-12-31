@@ -17,8 +17,8 @@ metrics, and work controls are all shown from the running app:
 | **Board**: plot map, plant stages, shared work, sowing and watering | **Season preview**: scrub to another date and compare growth without moving the shared clock |
 | ![Season timeline and weather chart](docs/screenshots/timeline-desktop.png) | ![Sowing and watering controls on a phone](docs/screenshots/work-mobile.png) |
 | **Timeline**: replay the season alongside temperature, rain and growing heat | **Work a plot**: sow from a tray or water a selected bed |
-| ![Planting metrics and harvest state](docs/screenshots/planting-desktop.png) | |
-| **Planting**: growth, moisture, water stress, mulch and harvest state | |
+| ![Plant stages and growth metrics for shared plantings](docs/screenshots/growth-desktop.png) | |
+| **Plant growth**: stage, moisture, water stress, freshness, and yield for the season's succession beds | |
 
 ## Try it
 
